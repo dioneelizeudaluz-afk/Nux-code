@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Rocket, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, Play, FileText, LogOut, GitBranch, Eye, ExternalLink, Copy, Check, Maximize2, X } from 'lucide-react';
+import { Rocket, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, Play, FileText, LogOut, GitBranch, Eye, ExternalLink, Copy, Check } from 'lucide-react';
 import { vercel, VercelError } from '../../lib/vercel';
 import { vercelSession } from '../../lib/vercelSession';
 import { github } from '../../lib/github';
+import { cache } from '../../lib/cache';
 import { Spinner } from '../ui/Spinner';
 import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../ui/Modal';
@@ -42,7 +43,7 @@ export function VercelScreen() {
   const [copiedId, setCopiedId] = useState(null);
 
   useEffect(function () {
-    if (tokenReady) loadProjects();
+    if (tokenReady) loadProjects(false);
   }, [tokenReady]);
 
   async function connectVercel() {
@@ -53,6 +54,7 @@ export function VercelScreen() {
     try {
       await vercel.validateToken(t);
       vercelSession.setToken(t);
+      cache.invalidateProjects();
       setTokenReady(true);
       setTokenInput('');
       toast.push('success', 'Vercel conectado');
@@ -65,28 +67,27 @@ export function VercelScreen() {
 
   function disconnectVercel() {
     vercelSession.clear();
+    cache.invalidateProjects();
     setTokenReady(false);
     setProjects([]);
     setLatestMap({});
     setProjectsError(null);
   }
 
-  async function loadProjects() {
+  async function loadProjects(force) {
+    if (force) cache.invalidateProjects();
     setLoadingProjects(true);
     setProjectsError(null);
     try {
-      const list = await vercel.listProjects();
+      const list = await cache.getProjects(function () { return vercel.listProjects(); });
       setProjects(list);
+      const results = await Promise.all(list.map(function (p) {
+        return vercel.listDeploymentsForProject(p.id, 1)
+          .then(function (deps) { return { id: p.id, latest: deps && deps.length ? deps[0] : null }; })
+          .catch(function () { return { id: p.id, latest: null }; });
+      }));
       const map = {};
-      for (let i = 0; i < list.length; i++) {
-        const p = list[i];
-        try {
-          const deps = await vercel.listDeploymentsForProject(p.id, 1);
-          map[p.id] = deps && deps.length ? deps[0] : null;
-        } catch (e) {
-          map[p.id] = null;
-        }
-      }
+      results.forEach(function (r) { map[r.id] = r.latest; });
       setLatestMap(map);
     } catch (e) {
       setProjectsError(e.message);
@@ -103,7 +104,7 @@ export function VercelScreen() {
     if (ghRepos.length === 0) {
       setGhReposLoading(true);
       try {
-        const repos = await github.listRepos();
+        const repos = await cache.getRepos(function () { return github.listRepos(); });
         setGhRepos(repos);
       } catch (e) {
         toast.push('error', 'Nao foi possivel listar repos GitHub: ' + e.message);
@@ -137,7 +138,8 @@ export function VercelScreen() {
       });
       toast.push('success', 'Projeto importado');
       setShowImport(false);
-      loadProjects();
+      cache.invalidateProjects();
+      loadProjects(false);
     } catch (e) {
       const msg = e instanceof VercelError ? e.message : 'Falha ao importar: ' + e.message;
       toast.push('error', msg);
@@ -172,7 +174,8 @@ export function VercelScreen() {
       setDeployTarget(null);
       const id = dep.uid || dep.id;
       if (id) openStatusById(id);
-      loadProjects();
+      cache.invalidateProjects();
+      loadProjects(false);
     } catch (e) {
       toast.push('error', e.message);
     } finally {
@@ -317,7 +320,7 @@ export function VercelScreen() {
     <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
       <div className="flex gap-2">
         <button
-          onClick={loadProjects}
+          onClick={function () { loadProjects(true); }}
           className="flex-1 h-11 rounded-lg glass text-sm inline-flex items-center justify-center gap-2 hover:border-electric/40"
         >
           <RefreshCw size={14} />
@@ -377,12 +380,12 @@ export function VercelScreen() {
                     {url ? (
                       <button
                         onClick={function () { copyUrl(url, 'card-' + p.id); }}
-                        className="text-[11px] text-electric hover:underline truncate block mt-0.5 text-left inline-flex items-center gap-1"
+                        className="text-[11px] text-electric hover:underline truncate mt-0.5 text-left inline-flex items-center gap-1 max-w-full"
                       >
                         {copiedId === 'card-' + p.id ? (
-                          <Check size={10} />
+                          <Check size={10} className="shrink-0" />
                         ) : (
-                          <Copy size={10} />
+                          <Copy size={10} className="shrink-0" />
                         )}
                         <span className="truncate">{url}</span>
                       </button>
@@ -587,11 +590,9 @@ export function VercelScreen() {
       <Modal open={!!previewTarget} onClose={function () { setPreviewTarget(null); }} title={previewTarget ? previewTarget.project.name : ''}>
         {previewTarget ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Badge state={previewTarget.state} />
-                <span className="text-[11px] text-slate-500 truncate">{previewTarget.url}</span>
-              </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <Badge state={previewTarget.state} />
+              <span className="text-[11px] text-slate-500 truncate">{previewTarget.url}</span>
             </div>
             <div className="rounded-lg overflow-hidden border border-electric/15 bg-white" style={{ height: '45vh' }}>
               <iframe

@@ -1,10 +1,11 @@
-import { Home, FolderGit2, Code2, Upload, Rocket, History, Settings, FileCode2 } from 'lucide-react';
+import { Home, FolderGit2, Code2, Upload, Rocket, History, Settings, FileCode2, MessageSquareCode } from 'lucide-react';
 
 const items = [
   { key: 'dashboard', label: 'Home', icon: Home },
   { key: 'repos', label: 'Repos', icon: FolderGit2 },
   { key: 'editor', label: 'Editor', icon: Code2 },
   { key: 'apply', label: 'Aplicar', icon: FileCode2 },
+  { key: 'prompt', label: 'Prompt', icon: MessageSquareCode },
   { key: 'uploads', label: 'Upload', icon: Upload },
   { key: 'vercel', label: 'Vercel', icon: Rocket },
   { key: 'history', label: 'History', icon: History },
@@ -14,7 +15,7 @@ const items = [
 export function BottomNav(props) {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-electric/15 safe-bottom">
-      <div className="flex justify-around max-w-2xl mx-auto">
+      <div className="flex justify-around max-w-2xl mx-auto overflow-x-auto">
         {items.map(function (item) {
           const Icon = item.icon;
           const on = props.active === item.key;
@@ -22,10 +23,10 @@ export function BottomNav(props) {
             <button
               key={item.key}
               onClick={function () { props.onChange(item.key); }}
-              className={'flex-1 flex flex-col items-center gap-0.5 py-2 transition-colors ' + (on ? 'text-electric' : 'text-slate-500')}
+              className={'flex-1 min-w-[40px] flex flex-col items-center gap-0.5 py-2 transition-colors ' + (on ? 'text-electric' : 'text-slate-500')}
             >
-              <Icon size={16} strokeWidth={on ? 2.4 : 2} />
-              <span className="text-[8px] font-medium leading-tight">{item.label}</span>
+              <Icon size={15} strokeWidth={on ? 2.4 : 2} />
+              <span className="text-[7px] font-medium leading-tight">{item.label}</span>
             </button>
           );
         })}

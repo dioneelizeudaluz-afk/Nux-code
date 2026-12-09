@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Search, FolderGit2, Lock, Globe, GitBranch, Plus } from 'lucide-react';
+import { Search, FolderGit2, Lock, Globe, GitBranch, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { github } from '../../lib/github';
 import { formatDate } from '../../lib/utils';
 import { Spinner } from '../ui/Spinner';
@@ -19,6 +19,9 @@ export function Repositories(props) {
   const [newPrivate, setNewPrivate] = useState(true);
   const [autoInit, setAutoInit] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const toast = useToast();
 
   function refresh() {
@@ -80,6 +83,34 @@ export function Repositories(props) {
     }
   }
 
+  function askDelete(r) {
+    setDeleteTarget(r);
+    setDeleteConfirm('');
+  }
+
+  function closeDelete() {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteConfirm('');
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    if (deleteConfirm !== deleteTarget.name) return;
+    setDeleting(true);
+    try {
+      await github.deleteRepo(deleteTarget.owner.login, deleteTarget.name);
+      toast.push('success', 'Repositorio eliminado');
+      setDeleteTarget(null);
+      setDeleteConfirm('');
+      refresh();
+    } catch (e) {
+      toast.push('error', e.message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
       <div className="flex gap-2">
@@ -129,12 +160,8 @@ export function Repositories(props) {
         <div className="space-y-2">
           {filtered.map(function (r) {
             return (
-              <button
-                key={r.id}
-                onClick={function () { props.onOpenRepo(r); }}
-                className="w-full glass rounded-xl p-3.5 text-left hover:border-electric/40 transition-all active:scale-[0.99]"
-              >
-                <div className="flex items-start gap-3">
+              <div key={r.id} className="glass rounded-xl p-3.5 flex items-start gap-3 hover:border-electric/40 transition-all">
+                <button onClick={function () { props.onOpenRepo(r); }} className="flex-1 flex items-start gap-3 min-w-0 text-left">
                   <div className="w-9 h-9 rounded-lg bg-electric/10 flex items-center justify-center text-electric shrink-0">
                     <FolderGit2 size={16} />
                   </div>
@@ -158,8 +185,15 @@ export function Repositories(props) {
                       <span>{formatDate(r.updated_at)}</span>
                     </div>
                   </div>
-                </div>
-              </button>
+                </button>
+                <button
+                  onClick={function () { askDelete(r); }}
+                  className="p-2 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                  aria-label="Eliminar repositorio"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -223,6 +257,59 @@ export function Repositories(props) {
             )}
           </button>
         </div>
+      </Modal>
+
+      <Modal open={!!deleteTarget} onClose={closeDelete} title="Eliminar repositorio">
+        {deleteTarget ? (
+          <div className="space-y-3">
+            <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+              <AlertTriangle size={18} className="text-red-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-red-300 leading-relaxed">
+                Esta acao e permanente. Todos os ficheiros, commits e historico do repositorio <strong className="text-red-200">{deleteTarget.name}</strong> serao eliminados e nao poderao ser recuperados.
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-slate-400 mb-1 block">
+                Escreve <span className="font-mono text-red-300">{deleteTarget.name}</span> para confirmar
+              </label>
+              <input
+                value={deleteConfirm}
+                onChange={function (e) { setDeleteConfirm(e.target.value); }}
+                placeholder={deleteTarget.name}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                className="w-full h-11 px-3 rounded-lg bg-navy-900/60 border border-red-500/30 focus:border-red-500 outline-none text-sm text-slate-100 font-mono"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={closeDelete}
+                disabled={deleting}
+                className="flex-1 h-11 rounded-lg glass text-slate-300 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={confirmDelete}
+                disabled={deleting || deleteConfirm !== deleteTarget.name}
+                className="flex-1 h-11 rounded-lg bg-red-500 hover:bg-red-600 text-white font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40"
+              >
+                {deleting ? (
+                  <>
+                    <Spinner size={14} />
+                    <span>A eliminar</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={14} />
+                    <span>Eliminar</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

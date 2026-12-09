@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Rocket, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, Play, FileText, LogOut, GitBranch } from 'lucide-react';
+import { Rocket, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, XCircle, Play, FileText, LogOut, GitBranch, Eye, ExternalLink, Copy, Check, Maximize2, X } from 'lucide-react';
 import { vercel, VercelError } from '../../lib/vercel';
 import { vercelSession } from '../../lib/vercelSession';
 import { github } from '../../lib/github';
@@ -37,6 +37,9 @@ export function VercelScreen() {
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState(null);
   const [statusEvents, setStatusEvents] = useState(null);
+
+  const [previewTarget, setPreviewTarget] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(function () {
     if (tokenReady) loadProjects();
@@ -225,6 +228,38 @@ export function VercelScreen() {
     setStatusEvents(null);
   }
 
+  function openPreview(project) {
+    const latest = latestMap[project.id];
+    if (!latest || !latest.url) {
+      toast.push('info', 'Sem deployment com URL publico');
+      return;
+    }
+    setPreviewTarget({ project: project, url: latest.url, state: latest.readyState || latest.state });
+  }
+
+  async function copyUrl(url, key) {
+    const full = url.indexOf('http') === 0 ? url : 'https://' + url;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(full);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = full;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedId(key);
+      toast.push('success', 'Link copiado');
+      setTimeout(function () { setCopiedId(null); }, 1800);
+    } catch (e) {
+      toast.push('error', 'Nao foi possivel copiar');
+    }
+  }
+
   if (!tokenReady) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
@@ -321,6 +356,8 @@ export function VercelScreen() {
           {projects.map(function (p) {
             const latest = latestMap[p.id];
             const state = latest ? latest.readyState || latest.state : null;
+            const url = latest && latest.url ? latest.url : null;
+            const canPreview = url && state === 'READY';
             return (
               <div key={p.id} className="glass rounded-xl p-3.5 space-y-3">
                 <div className="flex items-start gap-3">
@@ -337,22 +374,25 @@ export function VercelScreen() {
                         {p.link.repo}
                       </div>
                     ) : null}
-                    {latest && latest.url ? (
-                      <a
-                        href={'https://' + latest.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] text-electric hover:underline truncate block mt-0.5"
+                    {url ? (
+                      <button
+                        onClick={function () { copyUrl(url, 'card-' + p.id); }}
+                        className="text-[11px] text-electric hover:underline truncate block mt-0.5 text-left inline-flex items-center gap-1"
                       >
-                        {latest.url}
-                      </a>
+                        {copiedId === 'card-' + p.id ? (
+                          <Check size={10} />
+                        ) : (
+                          <Copy size={10} />
+                        )}
+                        <span className="truncate">{url}</span>
+                      </button>
                     ) : null}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={function () { openDeploy(p); }}
-                    className="flex-1 h-9 rounded-lg bg-electric hover:bg-electric-deep text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                    className="h-9 rounded-lg bg-electric hover:bg-electric-deep text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
                   >
                     <Play size={12} />
                     <span>Deploy</span>
@@ -360,10 +400,18 @@ export function VercelScreen() {
                   <button
                     onClick={function () { openStatusFor(p); }}
                     disabled={!latest}
-                    className="flex-1 h-9 rounded-lg glass text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+                    className="h-9 rounded-lg glass text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
                   >
                     <FileText size={12} />
                     <span>Estado</span>
+                  </button>
+                  <button
+                    onClick={function () { openPreview(p); }}
+                    disabled={!canPreview}
+                    className="h-9 rounded-lg glass text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+                  >
+                    <Eye size={12} />
+                    <span>Preview</span>
                   </button>
                 </div>
               </div>
@@ -486,14 +534,28 @@ export function VercelScreen() {
                   </span>
                 </div>
                 {statusData.url ? (
-                  <a
-                    href={'https://' + statusData.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-electric hover:underline break-all"
-                  >
-                    https://{statusData.url}
-                  </a>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={function () { copyUrl(statusData.url, 'status'); }}
+                      className="flex-1 h-9 rounded-lg glass text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      {copiedId === 'status' ? (
+                        <Check size={12} />
+                      ) : (
+                        <Copy size={12} />
+                      )}
+                      <span>{copiedId === 'status' ? 'Copiado' : 'Copiar link'}</span>
+                    </button>
+                    <a
+                      href={'https://' + statusData.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 h-9 rounded-lg bg-electric hover:bg-electric-deep text-white text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      <ExternalLink size={12} />
+                      <span>Abrir</span>
+                    </a>
+                  </div>
                 ) : null}
                 {statusData.readyState === 'ERROR' && statusEvents ? (
                   <div className="space-y-1">
@@ -518,6 +580,53 @@ export function VercelScreen() {
                 </div>
               </>
             ) : null}
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal open={!!previewTarget} onClose={function () { setPreviewTarget(null); }} title={previewTarget ? previewTarget.project.name : ''}>
+        {previewTarget ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Badge state={previewTarget.state} />
+                <span className="text-[11px] text-slate-500 truncate">{previewTarget.url}</span>
+              </div>
+            </div>
+            <div className="rounded-lg overflow-hidden border border-electric/15 bg-white" style={{ height: '45vh' }}>
+              <iframe
+                title="preview-vercel"
+                src={'https://' + previewTarget.url}
+                className="w-full h-full border-0"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={function () { copyUrl(previewTarget.url, 'preview'); }}
+                className="h-10 rounded-lg glass text-sm inline-flex items-center justify-center gap-1.5"
+              >
+                {copiedId === 'preview' ? (
+                  <Check size={14} />
+                ) : (
+                  <Copy size={14} />
+                )}
+                <span>{copiedId === 'preview' ? 'Copiado' : 'Copiar link'}</span>
+              </button>
+              <a
+                href={'https://' + previewTarget.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-10 rounded-lg bg-electric hover:bg-electric-deep text-white text-sm font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink size={14} />
+                <span>Abrir</span>
+              </a>
+            </div>
+            <div className="text-[11px] text-slate-500 leading-relaxed">
+              Se o site nao carregar abaixo, o preview esta bloqueado por politica de X-Frame-Options. Usa Abrir para ver no browser.
+            </div>
           </div>
         ) : null}
       </Modal>

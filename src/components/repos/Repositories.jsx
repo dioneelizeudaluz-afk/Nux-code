@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { Search, FolderGit2, Lock, Globe, GitBranch, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { github } from '../../lib/github';
 import { formatDate } from '../../lib/utils';
+import { cache } from '../../lib/cache';
 import { Spinner } from '../ui/Spinner';
 import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../ui/Modal';
@@ -24,10 +25,11 @@ export function Repositories(props) {
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
 
-  function refresh() {
+  function refresh(force) {
+    if (force) cache.invalidateRepos();
     setLoading(true);
     setError(null);
-    github.listRepos().then(function (data) {
+    cache.getRepos(function () { return github.listRepos(); }).then(function (data) {
       setRepos(data);
     }).catch(function (e) {
       setError(e.message);
@@ -37,7 +39,7 @@ export function Repositories(props) {
   }
 
   useEffect(function () {
-    refresh();
+    refresh(false);
   }, []);
 
   const filtered = useMemo(function () {
@@ -75,7 +77,7 @@ export function Repositories(props) {
       setNewDesc('');
       setNewPrivate(true);
       setAutoInit(true);
-      refresh();
+      refresh(true);
     } catch (e) {
       toast.push('error', e.message);
     } finally {
@@ -103,7 +105,7 @@ export function Repositories(props) {
       toast.push('success', 'Repositorio eliminado');
       setDeleteTarget(null);
       setDeleteConfirm('');
-      refresh();
+      refresh(true);
     } catch (e) {
       toast.push('error', e.message);
     } finally {

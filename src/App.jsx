@@ -12,6 +12,7 @@ import { Uploads } from './components/uploads/Uploads';
 import { History } from './components/history/History';
 import { Settings } from './components/settings/Settings';
 import { Preview } from './components/preview/Preview';
+import { VercelScreen } from './components/vercel/VercelScreen';
 import { AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -74,6 +75,9 @@ function Shell() {
     if (tab === 'uploads') {
       return <Uploads repo={activeRepo} />;
     }
+    if (tab === 'vercel') {
+      return <VercelScreen />;
+    }
     if (tab === 'history') {
       return <History repo={activeRepo} />;
     }
@@ -88,6 +92,7 @@ function Shell() {
     repos: browsingRepo ? browsingRepo.name : 'Repositorios',
     editor: 'Editor',
     uploads: activeRepo ? activeRepo.name : 'Uploads',
+    vercel: 'Vercel',
     history: activeRepo ? activeRepo.name : 'Historico',
     settings: 'Definicoes'
   };

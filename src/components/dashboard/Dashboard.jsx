@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Star, GitBranch, Lock, Globe, Clock, FolderGit2 } from 'lucide-react';
+import { GitBranch, Lock, Globe, Clock, FolderGit2 } from 'lucide-react';
 import { github } from '../../lib/github';
 import { useGitHub } from '../../context/GitHubContext';
 import { formatDate } from '../../lib/utils';
+import { cache } from '../../lib/cache';
 import { Spinner } from '../ui/Spinner';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -16,7 +17,7 @@ export function Dashboard(props) {
     let cancelled = false;
     (async function () {
       try {
-        const data = await github.listRepos();
+        const data = await cache.getRepos(function () { return github.listRepos(); });
         if (!cancelled) setRepos(data);
       } catch (e) {
         if (!cancelled) setError(e.message);

@@ -88,12 +88,7 @@ export function Uploads(props) {
       try {
         const buf = await item.file.arrayBuffer();
         const destPath = folder ? folder + '/' + item.name : item.name;
-        let sha = null;
-        try {
-          const meta = await github.getFileMeta(repo.owner.login, repo.name, destPath, repo.default_branch);
-          if (meta && meta.sha) sha = meta.sha;
-        } catch (e) { /* novo ficheiro */ }
-        await github.uploadBinary(repo.owner.login, repo.name, destPath, buf, msgBase + ' - ' + item.name, repo.default_branch, sha);
+        await github.uploadBinaryWithRetry(repo.owner.login, repo.name, destPath, buf, msgBase + ' - ' + item.name, repo.default_branch);
         ok++;
         setQueue(function (prev) {
           return prev.map(function (x) {

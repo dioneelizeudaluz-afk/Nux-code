@@ -92,7 +92,7 @@ function Shell() {
     if (tab === 'settings') {
       return <Settings />;
     }
-    return <Dashboard onOpenRepo={handleOpenRepo} />;
+    return null;
   }
 
   const subtitleMap = {
@@ -109,14 +109,14 @@ function Shell() {
 
   function onTabChange(t) {
     setOpenFile(null);
-    if (t !== 'repos') setBrowsingRepo(null);
+    setBrowsingRepo(null);
     setTab(t);
   }
 
   return (
     <div className="min-h-screen pb-20">
       <TopBar subtitle={subtitleMap[tab]} />
-      <main className="fade-in">{renderContent()}</main>
+      <main key={tab} className="fade-in">{renderContent()}</main>
       {!openFile ? <BottomNav active={tab} onChange={onTabChange} /> : null}
       {previewFile ? (
         <div className="fixed inset-0 z-40 bg-navy-900/95 backdrop-blur-md overflow-y-auto">

@@ -115,6 +115,18 @@ export const github = {
     return request('/repos/' + owner + '/' + repo + '/contents/' + encodePath(path) + q);
   },
 
+  getFileSha: async function (owner, repo, path, ref) {
+    try {
+      const q = ref ? '?ref=' + encodeURIComponent(ref) : '';
+      const data = await request('/repos/' + owner + '/' + repo + '/contents/' + encodePath(path) + q);
+      if (data && data.sha) return data.sha;
+      return null;
+    } catch (e) {
+      if (e.status === 404) return null;
+      throw e;
+    }
+  },
+
   createFile: function (owner, repo, path, content, message, branch) {
     return request('/repos/' + owner + '/' + repo + '/contents/' + encodePath(path), {
       method: 'PUT',

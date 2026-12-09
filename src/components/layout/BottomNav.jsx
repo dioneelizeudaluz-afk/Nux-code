@@ -1,9 +1,10 @@
-import { Home, FolderGit2, Code2, Upload, History, Rocket, Settings } from 'lucide-react';
+import { Home, FolderGit2, Code2, Upload, Rocket, History, Settings, FileCode2 } from 'lucide-react';
 
 const items = [
   { key: 'dashboard', label: 'Home', icon: Home },
   { key: 'repos', label: 'Repos', icon: FolderGit2 },
   { key: 'editor', label: 'Editor', icon: Code2 },
+  { key: 'apply', label: 'Aplicar', icon: FileCode2 },
   { key: 'uploads', label: 'Upload', icon: Upload },
   { key: 'vercel', label: 'Vercel', icon: Rocket },
   { key: 'history', label: 'History', icon: History },
@@ -23,8 +24,8 @@ export function BottomNav(props) {
               onClick={function () { props.onChange(item.key); }}
               className={'flex-1 flex flex-col items-center gap-0.5 py-2 transition-colors ' + (on ? 'text-electric' : 'text-slate-500')}
             >
-              <Icon size={18} strokeWidth={on ? 2.4 : 2} />
-              <span className="text-[9px] font-medium">{item.label}</span>
+              <Icon size={16} strokeWidth={on ? 2.4 : 2} />
+              <span className="text-[8px] font-medium leading-tight">{item.label}</span>
             </button>
           );
         })}

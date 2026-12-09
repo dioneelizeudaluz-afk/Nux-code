@@ -157,18 +157,31 @@ export const github = {
     });
   },
 
-  uploadBinaryWithRetry: async function (owner, repo, path, buffer, message, branch) {
-    let lastError = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const freshSha = await github.getFileSha(owner, repo, path, branch);
-      try {
-        return await github.uploadBinary(owner, repo, path, buffer, message, branch, freshSha);
-      } catch (e) {
-        lastError = e;
-        if (e.status !== 409) throw e;
-      }
-    }
-    throw lastError || new GitHubError('Falha apos 3 tentativas', 409);
+  uploadViaGitData: async function (owner, repo, path, buffer, message, branch) {
+    const refData = await request('/repos/' + owner + '/' + repo + '/git/ref/heads/' + encodeURIComponent(branch));
+    const parentSha = refData.object.sha;
+    const commitData = await request('/repos/' + owner + '/' + repo + '/git/commits/' + parentSha);
+    const baseTreeSha = commitData.tree.sha;
+    const blobData = await request('/repos/' + owner + '/' + repo + '/git/blobs', {
+      method: 'POST',
+      body: JSON.stringify({ content: arrayBufferToBase64(buffer), encoding: 'base64' })
+    });
+    const treeData = await request('/repos/' + owner + '/' + repo + '/git/trees', {
+      method: 'POST',
+      body: JSON.stringify({
+        base_tree: baseTreeSha,
+        tree: [{ path: path, mode: '100644', type: 'blob', sha: blobData.sha }]
+      })
+    });
+    const newCommit = await request('/repos/' + owner + '/' + repo + '/git/commits', {
+      method: 'POST',
+      body: JSON.stringify({ message: message, tree: treeData.sha, parents: [parentSha] })
+    });
+    await request('/repos/' + owner + '/' + repo + '/git/refs/heads/' + encodeURIComponent(branch), {
+      method: 'PATCH',
+      body: JSON.stringify({ sha: newCommit.sha, force: false })
+    });
+    return newCommit;
   },
 
   createFolder: function (owner, repo, path, branch) {

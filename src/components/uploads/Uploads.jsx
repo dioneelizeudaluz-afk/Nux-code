@@ -7,7 +7,7 @@ import { useToast } from '../ui/Toast';
 
 const IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
 const VID_EXT = ['mp4', 'webm', 'mov'];
-const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_BYTES = 50 * 1024 * 1024;
 
 export function Uploads(props) {
   const repo = props.repo;
@@ -49,7 +49,7 @@ export function Uploads(props) {
         continue;
       }
       if (f.size > MAX_BYTES) {
-        toast.push('error', f.name + ' excede 25 MB');
+        toast.push('error', f.name + ' excede 50 MB');
         continue;
       }
       const isImg = IMG_EXT.indexOf(ext) !== -1;
@@ -143,7 +143,7 @@ export function Uploads(props) {
       >
         <Upload size={28} className="text-electric mx-auto mb-2" />
         <div className="text-sm font-medium text-slate-100">Selecionar ficheiros</div>
-        <div className="text-xs text-slate-500 mt-1">Imagens e videos - max 25 MB</div>
+        <div className="text-xs text-slate-500 mt-1">Imagens e videos - max 50 MB</div>
         <input
           ref={inputRef}
           type="file"

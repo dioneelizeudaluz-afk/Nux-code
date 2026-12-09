@@ -32,6 +32,7 @@ async function request(path, init) {
     if (res.status === 403 && /rate limit/i.test(msg)) msg = 'Limite de pedidos a API GitHub atingido.';
     if (res.status === 409) msg = 'Conflito de SHA. Recarrega antes de guardar.';
     if (res.status === 401) msg = 'Token invalido ou expirado.';
+    if (res.status === 422 && /name already exists/i.test(msg)) msg = 'Ja existe um repositorio com esse nome.';
     throw new GitHubError(msg, res.status);
   }
   if (res.status === 204) return null;
@@ -67,6 +68,13 @@ export const github = {
 
   listRepos: function () {
     return request('/user/repos?sort=updated&per_page=100&affiliation=owner,collaborator,organization_member');
+  },
+
+  createRepo: function (payload) {
+    return request('/user/repos', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   },
 
   getRepo: function (owner, repo) {

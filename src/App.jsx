@@ -13,6 +13,7 @@ import { History } from './components/history/History';
 import { Settings } from './components/settings/Settings';
 import { Preview } from './components/preview/Preview';
 import { VercelScreen } from './components/vercel/VercelScreen';
+import { ApplyScreen } from './components/apply/ApplyScreen';
 import { AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -72,6 +73,9 @@ function Shell() {
     if (tab === 'editor') {
       return <EmptyEditor onBack={function () { setTab('repos'); }} />;
     }
+    if (tab === 'apply') {
+      return <ApplyScreen />;
+    }
     if (tab === 'uploads') {
       return <Uploads repo={activeRepo} />;
     }
@@ -91,6 +95,7 @@ function Shell() {
     dashboard: 'Dashboard',
     repos: browsingRepo ? browsingRepo.name : 'Repositorios',
     editor: 'Editor',
+    apply: 'Aplicar JSON',
     uploads: activeRepo ? activeRepo.name : 'Uploads',
     vercel: 'Vercel',
     history: activeRepo ? activeRepo.name : 'Historico',

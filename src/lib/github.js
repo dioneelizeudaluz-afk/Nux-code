@@ -30,8 +30,10 @@ async function request(path, init) {
       if (body && body.message) msg = body.message;
     } catch (e) { /* ignore */ }
     if (res.status === 403 && /rate limit/i.test(msg)) msg = 'Limite de pedidos a API GitHub atingido.';
+    else if (res.status === 403) msg = 'Sem permissao. Verifica se o token tem os scopes repo e delete_repo.';
     if (res.status === 409) msg = 'Conflito de SHA. Recarrega antes de guardar.';
     if (res.status === 401) msg = 'Token invalido ou expirado.';
+    if (res.status === 404) msg = 'Recurso nao encontrado.';
     if (res.status === 422 && /name already exists/i.test(msg)) msg = 'Ja existe um repositorio com esse nome.';
     throw new GitHubError(msg, res.status);
   }
@@ -74,6 +76,12 @@ export const github = {
     return request('/user/repos', {
       method: 'POST',
       body: JSON.stringify(payload)
+    });
+  },
+
+  deleteRepo: function (owner, repo) {
+    return request('/repos/' + owner + '/' + repo, {
+      method: 'DELETE'
     });
   },
 

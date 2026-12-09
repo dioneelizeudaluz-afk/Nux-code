@@ -14,7 +14,6 @@ import { Settings } from './components/settings/Settings';
 import { Preview } from './components/preview/Preview';
 import { VercelScreen } from './components/vercel/VercelScreen';
 import { ApplyScreen } from './components/apply/ApplyScreen';
-import { PromptScreen } from './components/prompt/PromptScreen';
 import { AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -77,9 +76,6 @@ function Shell() {
     if (tab === 'apply') {
       return <ApplyScreen />;
     }
-    if (tab === 'prompt') {
-      return <PromptScreen />;
-    }
     if (tab === 'uploads') {
       return <Uploads repo={activeRepo} />;
     }
@@ -100,7 +96,6 @@ function Shell() {
     repos: browsingRepo ? browsingRepo.name : 'Repositorios',
     editor: 'Editor',
     apply: 'Aplicar JSON',
-    prompt: 'Prompt para projetos',
     uploads: activeRepo ? activeRepo.name : 'Uploads',
     vercel: 'Vercel',
     history: activeRepo ? activeRepo.name : 'Historico',

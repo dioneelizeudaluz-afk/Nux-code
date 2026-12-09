@@ -157,6 +157,20 @@ export const github = {
     });
   },
 
+  uploadBinaryWithRetry: async function (owner, repo, path, buffer, message, branch) {
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const freshSha = await github.getFileSha(owner, repo, path, branch);
+      try {
+        return await github.uploadBinary(owner, repo, path, buffer, message, branch, freshSha);
+      } catch (e) {
+        lastError = e;
+        if (e.status !== 409) throw e;
+      }
+    }
+    throw lastError || new GitHubError('Falha apos 3 tentativas', 409);
+  },
+
   createFolder: function (owner, repo, path, branch) {
     const clean = path.replace(/\/$/, '');
     const filePath = clean + '/.gitkeep';

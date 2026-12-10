@@ -51,6 +51,11 @@ function Shell() {
     }
   }
 
+  function handleRepoRenamed(newName) {
+    if (activeRepo) setActiveRepo(Object.assign({}, activeRepo, { name: newName }));
+    if (browsingRepo) setBrowsingRepo(Object.assign({}, browsingRepo, { name: newName }));
+  }
+
   function renderContent() {
     if (openFile) {
       return <CodeEditor file={openFile} onClose={function () { setOpenFile(null); }} />;
@@ -64,6 +69,7 @@ function Shell() {
           <RepoBrowser
             repo={browsingRepo}
             onOpenFile={handleOpenFile}
+            onRenamed={handleRepoRenamed}
             onClose={function () { setBrowsingRepo(null); }}
           />
         );

@@ -85,6 +85,13 @@ export const github = {
     });
   },
 
+  renameRepo: function (owner, repo, newName) {
+    return request('/repos/' + owner + '/' + repo, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: newName })
+    });
+  },
+
   getRepo: function (owner, repo) {
     return request('/repos/' + owner + '/' + repo);
   },

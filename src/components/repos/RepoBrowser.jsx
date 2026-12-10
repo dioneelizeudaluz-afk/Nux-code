@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, Folder, FileText, Image as ImageIcon, GitBranch, FolderPlus, FilePlus, Trash2, RefreshCw, ChevronRight, Pencil } from 'lucide-react';
+import { ChevronLeft, Folder, FileText, Image as ImageIcon, GitBranch, FolderPlus, FilePlus, Trash2, RefreshCw, ChevronRight } from 'lucide-react';
 import { github } from '../../lib/github';
 import { formatBytes, fileExt, isBinaryExt } from '../../lib/utils';
 import { Spinner } from '../ui/Spinner';
@@ -18,10 +18,7 @@ export function RepoBrowser(props) {
   const [showBranch, setShowBranch] = useState(false);
   const [showFolderModal, setShowFolderModal] = useState(false);
   const [showFileModal, setShowFileModal] = useState(false);
-  const [showRenameModal, setShowRenameModal] = useState(false);
   const [newName, setNewName] = useState('');
-  const [renameValue, setRenameValue] = useState('');
-  const [renaming, setRenaming] = useState(false);
   const [working, setWorking] = useState(false);
   const [selected, setSelected] = useState(null);
   const toast = useToast();
@@ -79,39 +76,6 @@ export function RepoBrowser(props) {
     }
   }
 
-  function openRename() {
-    setRenameValue(repo.name);
-    setShowRenameModal(true);
-  }
-
-  async function submitRename() {
-    const value = renameValue.trim();
-    if (!value) return;
-    if (value === repo.name) {
-      setShowRenameModal(false);
-      return;
-    }
-    if (!/^[A-Za-z0-9._-]+$/.test(value)) {
-      toast.push('error', 'Nome invalido. Usa letras, numeros, ponto, hifen ou underscore.');
-      return;
-    }
-    setRenaming(true);
-    try {
-      await github.renameRepo(repo.owner.login, repo.name, value);
-      toast.push('success', 'Repositorio renomeado para ' + value);
-      setShowRenameModal(false);
-      if (props.onRenamed) {
-        props.onRenamed(value);
-      } else {
-        load('', branch);
-      }
-    } catch (e) {
-      toast.push('error', e.message);
-    } finally {
-      setRenaming(false);
-    }
-  }
-
   async function createFolder() {
     if (!newName.trim()) return;
     setWorking(true);
@@ -165,12 +129,7 @@ export function RepoBrowser(props) {
           <ChevronLeft size={16} />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-slate-100 truncate flex items-center gap-1.5">
-            <span>{repo.name}</span>
-            <button onClick={openRename} className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-electric" aria-label="Renomear repositorio">
-              <Pencil size={11} />
-            </button>
-          </div>
+          <div className="text-sm font-semibold text-slate-100 truncate">{repo.name}</div>
           <div className="text-[11px] text-slate-500 truncate">/{path || '(raiz)'}</div>
         </div>
         <button onClick={function () { load(path); }} className="p-2 rounded-lg glass hover:bg-white/5">
@@ -265,44 +224,6 @@ export function RepoBrowser(props) {
           {working ? <Spinner size={14} /> : null}
           <span>Criar</span>
         </button>
-      </Modal>
-
-      <Modal open={showRenameModal} onClose={function () { if (!renaming) setShowRenameModal(false); }} title="Renomear repositorio">
-        <div className="space-y-3">
-          <div className="text-xs text-slate-400 leading-relaxed">
-            O nome do repositorio no GitHub muda. O historico, commits e configuracoes mantem-se. Se estiver ligado a Vercel, a ligacao atualiza automaticamente.
-          </div>
-          <input
-            value={renameValue}
-            onChange={function (e) { setRenameValue(e.target.value); }}
-            placeholder="novo-nome"
-            autoFocus
-            className="w-full h-11 px-3 rounded-lg bg-navy-900/60 border border-electric/20 focus:border-electric outline-none text-sm text-slate-100 font-mono"
-          />
-          <div className="flex gap-2">
-            <button
-              onClick={function () { setShowRenameModal(false); }}
-              disabled={renaming}
-              className="flex-1 h-11 rounded-lg glass text-slate-300 disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={submitRename}
-              disabled={renaming || !renameValue.trim() || renameValue.trim() === repo.name}
-              className="flex-1 h-11 rounded-lg bg-electric hover:bg-electric-deep text-white font-medium inline-flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {renaming ? (
-                <>
-                  <Spinner size={14} />
-                  <span>A renomear</span>
-                </>
-              ) : (
-                <span>Renomear</span>
-              )}
-            </button>
-          </div>
-        </div>
       </Modal>
 
       <Modal open={showBranch} onClose={function () { setShowBranch(false); }} title="Escolher branch">
